@@ -61,7 +61,7 @@ fi
 echo "Starting nonce: $NONCE (+1 per failed attempt), interval ${INTERVAL} seconds, max $MAX_ATTEMPTS attempts"
 
 for i in $(seq 1 $MAX_ATTEMPTS); do
-  echo "=== PERCOBAAN $i/$MAX_ATTEMPTS ($(date '+%H:%M:%S')) nonce=$NONCE ==="
+  echo "=== ATTEMPT $i/$MAX_ATTEMPTS nonce=$NONCE ==="
   OUT=$(flop --network testnet --keystore "$KEYSTORE" --password-env FLOP_PW faucet request "$ADDR" --nonce "$NONCE" 2>&1)
   echo "$OUT" | grep -v "RPC-CORE\|subscribeRuntimeVersion\|API/INIT"
   if ! echo "$OUT" | grep -qi "failed\|error"; then

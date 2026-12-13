@@ -63,7 +63,7 @@ else
 fi
 
 for i in $(seq 1 $MAX_ATTEMPTS); do
-  echo "=== ATTEMPT $i/$MAX_ATTEMPTS ($(date '+%H:%M:%S')) nonce=$NONCE ==="
+  echo "=== ATTEMPT $i/$MAX_ATTEMPTS nonce=$NONCE ==="
   OUT=$(flop --network testnet --keystore "$KEYSTORE" --password-env FLOP_PW faucet request "$ADDR" --nonce "$NONCE" 2>&1)
   echo "$OUT" | grep -v "RPC-CORE\|subscribeRuntimeVersion\|API/INIT"
   if ! echo "$OUT" | grep -qi "failed\|error"; then
