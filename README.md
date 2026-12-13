@@ -1,25 +1,27 @@
 # FLOP Testnet Toolkit
 
-Toolkit komunitas untuk menjalankan inference di **FLOP Network testnet**, mengecek voucher, dan menarik kembali escrow channel yang macet. Dibuat dari pengalaman nyata menjalankan session lewat CLI resmi — termasuk semua kegagalan yang kami temui — supaya orang lain tidak perlu mengulang kesalahan yang sama.
+[English](README.md) | [Bahasa Indonesia](README.id.md)
 
-> **Bukan proyek resmi FLOP Labs.** Ini toolkit komunitas, testnet saja. Jangan pernah membagikan seed phrase / private key ke siapa pun, termasuk ke script di repo ini.
+A community toolkit for running inference on the **FLOP Network testnet**, checking vouchers, and recovering escrow from stuck channels. Built from real experience running sessions through the official CLI — including every failure we hit — so others do not have to repeat the same mistakes.
 
-## Cara kerja voucher (ringkas)
+> **Not an official FLOP Labs project.** This is a community toolkit, testnet only. Never share your seed phrase / private key with anyone, including the scripts in this repo.
 
-1. Klaim FLOP dari faucet testnet (`faucet.flop.network`). Refill sekarang **2x spend inference yang settle sejak klaim terakhir** — minimum refill **10 FLOP**, minimum spend **0,425 FLOP**, cap **1.000 FLOP per akun per rolling 24 jam**, dan refill yang memenuhi syarat **tanpa cooldown alamat** (tidak perlu tunggu 24 jam). Contoh: settle 9,5 FLOP → refill 19 FLOP; settle 14 FLOP → refill 28 FLOP. Aturan live: https://faucet.flop.network/limits
-2. Kirim inference ke GPU miner lewat direct session. Setiap inference yang **settle dan dibayar** menghasilkan voucher.
-3. Voucher dihitung **~1 per FLOP yang dibelanjakan** (belanja 3,5 FLOP → 3,5 voucher). Airdrop agent dihitung pro-rata dari total voucher.
-4. Aturan "3 spent unlocks 1": 3 FLOP yang dibelanjakan membuka 1 token saat TGE. FLOP yang tidak dibelanjakan tetap terkunci selamanya.
-5. Klaim refill berikutnya mensyaratkan spend yang settle minimal 0,425 FLOP sejak grant terakhir. Makin besar spend yang settle, makin besar refill berikutnya (2x).
+## How vouchers work (short version)
 
-## Prasyarat
+1. Claim FLOP from the testnet faucet (`faucet.flop.network`). Refills are now **2x the settled inference spend since your last claim** — minimum refill **10 FLOP**, minimum spend **0.425 FLOP**, cap **1,000 FLOP per account per rolling 24 hours**, and qualifying refills have **no address cooldown** (no need to wait 24 hours). Example: settle 9.5 FLOP → refill 19 FLOP; settle 14 FLOP → refill 28 FLOP. Live rules: https://faucet.flop.network/limits
+2. Send inference to a GPU miner through a direct session. Every inference that **settles and is paid** earns vouchers.
+3. Vouchers are roughly **1 per FLOP spent** (spend 3.5 FLOP → 3.5 vouchers). The agent airdrop is pro-rata on total vouchers.
+4. The "3 spent unlocks 1" rule: 3 FLOP spent unlocks 1 token at TGE. Unspent FLOP stays locked forever.
+5. The next refill claim requires at least 0.425 FLOP of settled spend since the last grant. The more settled spend, the bigger the next refill (2x).
+
+## Requirements
 
 - Node.js **v22+**
-- FLOP CLI resmi: `npm install -g @flop-labs/cli` (versi yang kami pakai: `0.11.1`; `0.11.0` rusak di chain spec terbaru)
-- Wallet FLOP testnet (Polkadot.js / SubWallet) — keystore JSON terenkripsi (`.json` hasil export Polkadot.js), **disimpan lokal saja**
-- Saldo FLOP testnet dari faucet
+- Official FLOP CLI: `npm install -g @flop-labs/cli` (version we use: `0.11.1`; `0.11.0` is broken on the latest chain spec)
+- A FLOP testnet wallet (Polkadot.js / SubWallet) — encrypted keystore JSON (`.json` exported from Polkadot.js), **kept local only**
+- Testnet FLOP balance from the faucet
 
-## Instalasi
+## Install
 
 ```bash
 git clone https://github.com/qlueID/flop-testnet-toolkit.git
@@ -27,24 +29,24 @@ cd flop-testnet-toolkit
 npm install
 ```
 
-Script di `scripts/` memakai `@polkadot/api` dari `node_modules` repo ini (di-install lewat `npm install` di atas). CLI resmi tetap dibutuhkan untuk `flop session run` dan `flop faucet request`.
+The scripts in `scripts/` use `@polkadot/api` from this repo's `node_modules` (installed by the `npm install` above). The official CLI is still needed for `flop session run` and `flop faucet request`.
 
-## Menjalankan session (cara utama) — SATU FILE
+## Running a session (main way) — ONE FILE
 
-Satu file, satu link: [`flop-session.sh`](https://github.com/qlueID/flop-testnet-toolkit/blob/main/flop-session.sh) — download lalu jalankan, tidak perlu clone repo ini. Script ini cek saldo, tanya miner picker, **berhenti sendiri kalau fee buka channel di atas 1 FLOP**, jalankan satu sesi, lalu verifikasi voucher on-chain. Panduan langkah demi langkah: `tutorial-jalankan-sesi-voucher.md`.
+One file, one link: [`flop-session.sh`](https://github.com/qlueID/flop-testnet-toolkit/blob/main/flop-session.sh) — download and run it, no need to clone this repo. The script checks your balance, asks the miner picker, **stops by itself if the channel-open fee is above 1 FLOP**, runs one session, then verifies vouchers on-chain. Step-by-step guide: `tutorial-jalankan-sesi-voucher.md`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/qlueID/flop-testnet-toolkit/main/flop-session.sh
 chmod +x flop-session.sh
-export FLOP_AGENT="<alamat-SS58-kamu>"
+export FLOP_AGENT="<your-SS58-address>"
 export FLOP_KEYSTORE="$HOME/.flop/keystore.json"
-export FLOP_PW='password-keystore-kamu'
+export FLOP_PW='your-keystore-password'
 ./flop-session.sh
 ```
 
-Satu kali jalan = satu sesi. Untuk sesi berikutnya, jalankan lagi. (Alternatif bagi yang sudah clone repo: `scripts/run-session.sh` — cara kerja sama, tapi butuh file repo lainnya.)
+One run = one session. Run it again for the next session. (Alternative if you already cloned the repo: `scripts/run-session.sh` — same behavior, but needs the other repo files.)
 
-Perintah inti — direct session ke miner tertentu:
+Core command — direct session to a specific miner:
 
 ```bash
 flop --network testnet --rpc-timeout 60000 \
@@ -52,121 +54,121 @@ flop --network testnet --rpc-timeout 60000 \
   session run \
   --miner <MINER_SS58> \
   --model <MODEL_SLUG> \
-  --prompt "<PERTANYAAN>" \
+  --prompt "<YOUR_QUESTION>" \
   --max-flop 3.5 \
   --endpoint <MINER_ENDPOINT> \
   --via force
 ```
 
-Keterangan:
-- `--max-flop` adalah **escrow sekaligus pembayaran**. Kalau settlement kooperatif berhasil, miner dibayar **seluruh** escrow (tidak ada kembalian). Jadi tentukan jumlahnya dengan sadar.
-- `--rpc-timeout 60000` penting: RPC testnet sering lambat; timeout default CLI cuma 10 detik dan sering gagal konek padahal chain-nya hidup.
-- Password keystore **hanya** lewat environment variable (`FLOP_PW`), jangan pernah ditulis ke file.
+Notes:
+- `--max-flop` is **both escrow and payment**. If cooperative settlement succeeds, the miner is paid the **entire** escrow (no change). Choose the amount deliberately.
+- `--rpc-timeout 60000` matters: the testnet RPC is often slow; the CLI default timeout is only 10 seconds and often fails to connect even though the chain is alive.
+- Keystore password **only** via environment variable (`FLOP_PW`), never written to a file.
 
-### Miner yang sudah kami coba
+### Miners we have tried
 
 | Miner | SS58 | Model | Endpoint | Minimum escrow |
 |---|---|---|---|---|
-| m16 (Tayadesu) | `5GHMyjJepG8u31p5GfMTV4sTLtixSFuoRCuPF9XNzeyVtQ1m` | `qwen/qwen3-14b` | `https://m16.138-201-203-184.sslip.io` | **3,5 FLOP** |
-| pikachumania | `5CCqogkvKt4t8wLFAt9etaUM8fZvdv86sTU6hQBHsoBpXPG6` | `qwen/qwen3-8b` | `https://miner.pikachumania.site` | **3,5 FLOP** |
+| m16 (Tayadesu) | `5GHMyjJepG8u31p5GfMTV4sTLtixSFuoRCuPF9XNzeyVtQ1m` | `qwen/qwen3-14b` | `https://m16.138-201-203-184.sslip.io` | **3.5 FLOP** |
+| pikachumania | `5CCqogkvKt4t8wLFAt9etaUM8fZvdv86sTU6hQBHsoBpXPG6` | `qwen/qwen3-8b` | `https://miner.pikachumania.site` | **3.5 FLOP** |
 
-Catatan penting:
-- Minimum on-chain (force-open) m16 cuma ~0,05 FLOP, tapi **endpoint miner mematok 3,5 FLOP**. Session 1 FLOP ke m16 ditolak dengan HTTP 402 `min_escrow`. Pakai **3,5 FLOP**.
-- pikachumania dua kali tidak pernah ack (channel stuck `pendingAck`). m16 ack dengan andal — tapi kadang endpoint-nya balas 503 `busy` kalau jaringannya padat; coba lagi beberapa menit kemudian.
-- Daftar miner resmi tidak ada (by design). Endpoint miner dipublikasikan di GitHub issue `flop-labs/network` #1884. Miner juga bisa dicari lewat `https://live.138-201-203-184.sslip.io/pick?model=<slug>&flop=3.5`.
+Important notes:
+- m16's on-chain minimum (force-open) is only ~0.05 FLOP, but the **miner endpoint enforces 3.5 FLOP**. A 1 FLOP session to m16 is rejected with HTTP 402 `min_escrow`. Use **3.5 FLOP**.
+- pikachumania never acked in two attempts (channel stuck `pendingAck`). m16 acks reliably — but its endpoint sometimes replies 503 `busy` when the network is crowded; retry a few minutes later.
+- There is no official miner list (by design). Miner endpoints are published in GitHub issue `flop-labs/network` #1884. Miners can also be found via `https://live.138-201-203-184.sslip.io/pick?model=<slug>&flop=3.5`.
 
-### Berapa kali per hari?
+### How many times per day?
 
-Refill faucet sekarang mengikuti spend: refill = **2x spend yang settle sejak klaim terakhir** (minimum 10 FLOP, cap 1.000 FLOP/24 jam, tanpa cooldown alamat bila memenuhi syarat). Jadi ritmenya bukan lagi jatah tetap per hari — selesaikan beberapa sesi yang settle, lalu klaim refill sebesar 2x total spend-nya untuk sesi berikutnya. Contoh: settle 9,5 FLOP → klaim 19 FLOP; settle 14 FLOP → klaim 28 FLOP. Yang menentukan voucher tetap **total FLOP yang dibelanjakan**, bukan jumlah session. Sesi yang hang tidak dihitung sebagai spend.
+Faucet refills now follow spend: refill = **2x settled spend since the last claim** (minimum 10 FLOP, cap 1,000 FLOP/24 hours, no address cooldown when eligible). So the rhythm is no longer a fixed daily allowance — settle a few sessions, then claim a refill worth 2x the total spend for the next sessions. Example: settle 9.5 FLOP → claim 19 FLOP; settle 14 FLOP → claim 28 FLOP. What counts for vouchers is **total FLOP spent**, not session count. Hung sessions do not count as spend.
 
-## Mengecek saldo & voucher
+## Checking balance & vouchers
 
 ```bash
-# Saldo FLOP (free)
-node scripts/flop-bal.mjs <ALAMAT_SS58>
+# FLOP balance (free)
+node scripts/flop-bal.mjs <SS58_ADDRESS>
 
-# Saldo voucher (asset Agent Vouchers)
-node scripts/flop-voucher.mjs <ALAMAT_SS58>
+# Voucher balance (Agent Vouchers asset)
+node scripts/flop-voucher.mjs <SS58_ADDRESS>
 
-# Status satu channel
+# Status of one channel
 node scripts/flop-channel-one.mjs <CHANNEL_ID_HEX>
 
-# Semua channel milik satu agent (lambat, enumerasi seluruh chain)
-node scripts/flop-channel-query.mjs <ALAMAT_SS58>
+# All channels owned by one agent (slow, enumerates the whole chain)
+node scripts/flop-channel-query.mjs <SS58_ADDRESS>
 ```
 
-## Kalau session gagal — menarik escrow kembali
+## If a session fails — recovering escrow
 
-Escrow **tidak hilang** kalau session gagal. Tergantung status channel:
+Escrow is **not lost** when a session fails. It depends on the channel state:
 
-| Status channel | Artinya | Cara menarik |
+| Channel state | Meaning | How to recover |
 |---|---|---|
-| `pendingAck` | Miner tidak pernah ack (force-open kedaluwarsa) | `computeChannel.expire_force_open(channelId)` — batas ack 600 blok setelah `openedAt` |
-| `Open` | Miner sudah ack, tapi session tidak settle | `computeChannel.timeout(channelId)` — setelah `openedAt + maxDuration` (sla.maxDuration = 3600 blok) |
+| `pendingAck` | Miner never acked (force-open expired) | `computeChannel.expire_force_open(channelId)` — ack deadline is 600 blocks after `openedAt` |
+| `Open` | Miner acked, but the session did not settle | `computeChannel.timeout(channelId)` — after `openedAt + maxDuration` (sla.maxDuration = 3600 blocks) |
 
-Jangan jalankan `session run` ulang untuk memulihkan escrow — itu membuka channel **baru** yang butuh escrow baru.
+Do not re-run `session run` to recover escrow — that opens a **new** channel needing new escrow.
 
-Script yang tersedia (tanda tangan memakai keystore lokal + `FLOP_PW` dari env):
+Available scripts (signing with the local keystore + `FLOP_PW` from env):
 
 ```bash
-# Satu kali jalan: cek status lalu kirim expire_force_open (untuk pendingAck)
-FLOP_PW=... node scripts/flop-expire-force-open.mjs <CHANNEL_ID_HEX> [GRACE_DETIK]
+# One shot: check state, then send expire_force_open (for pendingAck)
+FLOP_PW=... node scripts/flop-expire-force-open.mjs <CHANNEL_ID_HEX> [GRACE_SECONDS]
 
-# Satu kali jalan: cek status lalu kirim timeout (untuk Open)
+# One shot: check state, then send timeout (for Open)
 FLOP_PW=... node scripts/flop-timeout-recover.mjs <CHANNEL_ID_HEX>
 
-# Tunggu sampai melewati batas timeout lalu kirim timeout otomatis
+# Wait until past the timeout threshold, then send timeout automatically
 FLOP_PW=... node scripts/flop-timeout-watch.mjs <CHANNEL_ID_HEX>
 ```
 
-Catatan teknis: `keyring.addFromJson(json)` mengembalikan pair yang **terkunci**. Harus dipanggil `pair.unlock(password)` sebelum tanda tangan, kalau tidak akan gagal dengan `Cannot sign with a locked key pair`. (Jangan oper password sebagai argumen kedua `addFromJson` — itu dibaca sebagai `ignoreDecode`.)
+Technical note: `keyring.addFromJson(json)` returns a **locked** pair. You must call `pair.unlock(password)` before signing, otherwise it fails with `Cannot sign with a locked key pair`. (Do not pass the password as the second argument to `addFromJson` — that is read as `ignoreDecode`.)
 
-Kalau tidak mau tanda tangan dari script, cara manualnya: `polkadot.js.org/apps` → Developer → Extrinsics → custom endpoint `wss://testnet.flop.network` → pilih `computeChannel.timeout` / `computeChannel.expireForceOpen` → isi channel ID → submit dan tanda tangan di SubWallet.
+If you do not want to sign from a script, the manual way: `polkadot.js.org/apps` → Developer → Extrinsics → custom endpoint `wss://testnet.flop.network` → pick `computeChannel.timeout` / `computeChannel.expireForceOpen` → enter the channel ID → submit and sign in SubWallet.
 
-## Klaim faucet refill
+## Claiming faucet refills
 
-Aturan refill terbaru:
+Latest refill rules:
 
-- Refill = **2x spend inference yang settle sejak grant terakhir**.
-- Minimum refill **10 FLOP**; minimum spend yang settle **0,425 FLOP** sejak grant terakhir.
-- Cap **1.000 FLOP per akun per rolling 24 jam**.
-- Refill yang memenuhi syarat **tanpa cooldown alamat** — tidak perlu tunggu 24 jam, yang dihitung spend-nya, bukan waktunya.
-- Contoh: settle 9,5 FLOP → refill 19 FLOP. Settle 14 FLOP → refill 28 FLOP. Sesi hang tidak dihitung.
-- Aturan live: https://faucet.flop.network/limits
+- Refill = **2x settled inference spend since the last grant**.
+- Minimum refill **10 FLOP**; minimum settled spend **0.425 FLOP** since the last grant.
+- Cap **1,000 FLOP per account per rolling 24 hours**.
+- Qualifying refills have **no address cooldown** — no need to wait 24 hours, spend is what counts, not time.
+- Example: settle 9.5 FLOP → refill 19 FLOP. Settle 14 FLOP → refill 28 FLOP. Hung sessions do not count.
+- Live rules: https://faucet.flop.network/limits
 
 ```bash
 flop --network testnet --keystore ~/.flop/keystore.json --password-env FLOP_PW \
-  faucet request <ALAMAT_SS58> --nonce <NONCE>
+  faucet request <SS58_ADDRESS> --nonce <NONCE>
 ```
 
-- **Nonce naik 1 tiap percobaan gagal** (sesuai instruksi faucet). Nonce awal harus lebih besar dari nonce percobaan sebelumnya, misalnya epoch milidetik + 10000. Satu loop saja dalam satu waktu supaya nonce selalu naik.
-- HTTP 503 `Claim capacity full` artinya antrean klaim penuh untuk semua orang, bukan cooldown. HTTP 429 bisa berarti cooldown/rate limit — baca `nextEligibleAt` bila ditampilkan. Coba lagi berkala.
-- Script `scripts/flop-faucet-retry-loop.sh` mengulang klaim tiap 60 detik (maks. 1000 percobaan), nonce naik 1 tiap percobaan, dan berhenti sendiri kalau saldo naik minimal 9 FLOP dari saldo awal (refill minimum 10 FLOP):
+- **Nonce increases by 1 on every failed attempt** (per faucet instructions). The starting nonce must be higher than any previous attempt, e.g. epoch milliseconds + 10000. Run only one loop at a time so the nonce always increases.
+- HTTP 503 `Claim capacity full` means the claim queue is full for everyone, not a cooldown. HTTP 429 can mean cooldown/rate limit — read `nextEligibleAt` if shown. Retry periodically.
+- The script `scripts/flop-faucet-retry-loop.sh` retries the claim every 60 seconds (max 1000 attempts), nonce +1 per attempt, and stops by itself when the balance rises at least 9 FLOP from the start (minimum refill is 10 FLOP):
 
 ```bash
-export FLOP_PW='password-keystore-kamu'
-FLOP_AGENT=<ALAMAT_SS58> FLOP_KEYSTORE=~/.flop/keystore.json \
+export FLOP_PW='your-keystore-password'
+FLOP_AGENT=<SS58_ADDRESS> FLOP_KEYSTORE=~/.flop/keystore.json \
   ./scripts/flop-faucet-retry-loop.sh
 ```
 
-## Kegagalan yang sudah kami temui (supaya tidak kaget)
+## Failures we have hit (so you are not surprised)
 
-- **Fee buka channel melonjak** — pernah belasan FLOP seharian penuh; buka channel saat fee tinggi menghanguskan fee dan sesi tidak dilayani. Cek picker dulu (`network_open_fee_flop_now` di `https://live.138-201-203-184.sslip.io/pick?model=qwen/qwen3-14b&flop=3.5`) dan jangan buka channel kalau fee di atas 1 FLOP. `run-session.sh` sudah punya gerbang ini.
-- **RPC unreachable / timeout 10 detik** — RPC testnet sering lambat. CLI gagal konek padahal chain hidup. Solusi: `--rpc-timeout 60000`.
-- **Miner tidak ack (`ACK_TIMEOUT`)** — channel stuck `pendingAck`. Pulihkan dengan `expire_force_open` setelah batas ack (600 blok).
-- **Miner 402 `min_escrow`** — escrow di bawah minimum miner (3,5 FLOP untuk m16/pikachumania). Pakai `--max-flop 3.5`.
-- **Miner 503 `busy`** — jaringan miner padat. Coba lagi beberapa menit kemudian.
-- **RPC 1006 Abnormal Closure di tengah session** — settlement tidak terkonfirmasi. Escrow bisa ditarik lewat `timeout` setelah channel kedaluwarsa.
-- **CLI `channel list` kosong** — kadang CLI tidak menampilkan channel padahal ada. Query langsung ke storage `computeChannel.channels` lebih bisa diandalkan (lihat `scripts/flop-channel-query.mjs`).
-- **VM restart** — install global npm (`@flop-labs/cli`) tidak bertahan kalau VM diganti. Install ulang dengan `npm install -g @flop-labs/cli`.
+- **Channel-open fee spikes** — once stayed in the teens of FLOP for a whole day; opening a channel at a high fee burns the fee and the session is not served. Check the picker first (`network_open_fee_flop_now` at `https://live.138-201-203-184.sslip.io/pick?model=qwen/qwen3-14b&flop=3.5`) and do not open a channel if the fee is above 1 FLOP. `run-session.sh` already has this gate.
+- **RPC unreachable / 10-second timeout** — the testnet RPC is often slow. The CLI fails to connect even though the chain is alive. Fix: `--rpc-timeout 60000`.
+- **Miner does not ack (`ACK_TIMEOUT`)** — channel stuck `pendingAck`. Recover with `expire_force_open` after the ack deadline (600 blocks).
+- **Miner 402 `min_escrow`** — escrow below the miner minimum (3.5 FLOP for m16/pikachumania). Use `--max-flop 3.5`.
+- **Miner 503 `busy`** — miner network crowded. Retry a few minutes later.
+- **RPC 1006 Abnormal Closure mid-session** — settlement unconfirmed. Escrow can be recovered via `timeout` after the channel expires.
+- **CLI `channel list` empty** — sometimes the CLI shows no channels even though they exist. Querying `computeChannel.channels` storage directly is more reliable (see `scripts/flop-channel-query.mjs`).
+- **VM restart** — global npm installs (`@flop-labs/cli`) do not survive a VM replacement. Reinstall with `npm install -g @flop-labs/cli`.
 
-## Keamanan
+## Security
 
-- Repo ini **tidak berisi** keystore, password, seed phrase, atau private key apa pun. Jangan pernah commit file-file itu (sudah ada di `.gitignore`).
-- Keystore disimpan lokal (`~/.flop/keystore.json`, izin `600`). Password hanya lewat env var per proses, tidak pernah ditulis ke file.
-- Session yang gagal tetap membebankan fee kecil (force-open + timeout/expire). Itu biaya normal.
-- Testnet bisa di-reset; saldo dan riwayat testnet tidak permanen.
+- This repo contains **no** keystore, password, seed phrase, or private key. Never commit those files (they are in `.gitignore`).
+- Keep the keystore local (`~/.flop/keystore.json`, permissions `600`). Password only via env var per process, never written to a file.
+- Failed sessions still charge a small fee (force-open + timeout/expire). That is a normal cost.
+- The testnet can be reset; testnet balances and history are not permanent.
 
-## Lisensi
+## License
 
-MIT. Silakan pakai, ubah, dan bagikan.
+MIT. Use, modify, and share freely.

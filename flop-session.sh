@@ -1,84 +1,84 @@
 #!/bin/bash
-# flop-session.sh — SATU FILE untuk menjalankan sesi inference FLOP testnet berbayar.
+# flop-session.sh — ONE FILE to run a paid FLOP testnet inference session.
 #
-# Download lalu jalankan — tidak perlu clone repo ini:
+# Download and run — no need to clone this repo:
 #   curl -O https://raw.githubusercontent.com/qlueID/flop-testnet-toolkit/main/flop-session.sh
 #   chmod +x flop-session.sh
-#   export FLOP_AGENT="<alamat-SS58-kamu>"
-#   export FLOP_KEYSTORE="$HOME/.flop/keystore.json"   # file keystore JSON Polkadot.js, lokal saja
-#   export FLOP_PW='password-keystore-kamu'           # jangan pernah ditulis ke file
+#   export FLOP_AGENT="<your-SS58-address>"
+#   export FLOP_KEYSTORE="$HOME/.flop/keystore.json"   # Polkadot.js keystore JSON file, local only
+#   export FLOP_PW='your-keystore-password'          # never write it to a file
 #   ./flop-session.sh
 #
-# Yang dilakukan script ini, berurutan:
-#   1. Cek / install otomatis FLOP CLI resmi (npm install -g @flop-labs/cli) kalau belum ada.
-#   2. Cek saldo bebas (harus >= max-flop + 2,1 FLOP — 2 FLOP selalu disisakan).
-#   3. Catat voucher sebelum sesi (on-chain, lewat @polkadot/api yang di-install
-#      sekali ke ~/.cache/flop-session — bukan ke repo, bukan ke wallet).
-#   4. Tanya miner picker: miner mana yang siap + berapa fee buka channel saat ini.
-#      Kalau picker sibuk ATAU fee > 1 FLOP, script BERHENTI — tidak buka channel.
-#      (Fee buka channel pernah melonjak sampai belasan FLOP; buka channel saat
-#      fee tinggi menghanguskan fee dan sesi tidak dilayani.)
-#   5. Jalankan satu direct session (--via force) ke miner dari picker.
-#   6. Tunggu ~60 detik, lalu cek voucher + saldo sesudah sesi (on-chain).
+# What this script does, in order:
+#   1. Check / auto-install the official FLOP CLI (npm install -g @flop-labs/cli) if missing.
+#   2. Check free balance (must be >= max-flop + 2.1 FLOP — always keep 2 FLOP aside).
+#   3. Record vouchers before the session (on-chain, via @polkadot/api installed
+#      once into ~/.cache/flop-session — not into the repo, not into the wallet).
+#   4. Ask the miner picker: which miner is ready + the current channel-open fee.
+#      If the picker is busy OR fee > 1 FLOP, the script STOPS — no channel opened.
+#      (The channel-open fee has spiked to teens of FLOP; opening a channel at a
+#      high fee burns the fee and the session is not served.)
+#   5. Run one direct session (--via force) to the picker miner.
+#   6. Wait ~60 seconds, then check vouchers + balance after the session (on-chain).
 #
-# Satu kali jalan = SATU sesi. Untuk sesi berikutnya, jalankan lagi.
-# Jangan jalankan dua copy script ini bersamaan.
+# One run = ONE session. Run it again for the next session.
+# Do not run two copies of this script at the same time.
 #
-# Variabel opsional:
+# Optional variables:
 #   FLOP_MODEL      default: qwen/qwen3-14b
-#   FLOP_PROMPT     default: pertanyaan singkat (lihat di bawah)
-#   FLOP_MAX_FLOP   default: 3.5 (ikuti angka max_flop dari picker; jangan di bawah
-#                   minimum escrow miner — m16 menolak di bawah 3,5 FLOP dengan HTTP 402)
-#   FLOP_FEE_MAX    default: 1 (batas fee buka channel, dalam FLOP)
+#   FLOP_PROMPT     default: a short question (see below)
+#   FLOP_MAX_FLOP   default: 3.5 (follow the picker max_flop; do not go below
+#                   the miner minimum escrow — m16 rejects below 3.5 FLOP with HTTP 402)
+#   FLOP_FEE_MAX    default: 1 (channel-open fee limit, in FLOP)
 #   FLOP_MINER / FLOP_ENDPOINT
-#                   kalau diisi, picker dilewati dan miner ini dipakai langsung.
-#                   Hanya isi dengan miner yang sudah kamu ketahui dari issue #1884
-#                   atau dari picker sebelumnya.
-#   FLOP_CACHE_DIR  default: $HOME/.cache/flop-session (tempat @polkadot/api
-#                   dan checker voucher disimpan — tidak berisi keystore/password)
+#                   if set, the picker is skipped and this miner is used directly.
+#                   Only set this to a miner you already know from issue #1884
+#                   or from a previous picker result.
+#   FLOP_CACHE_DIR  default: $HOME/.cache/flop-session (where @polkadot/api
+#                   and the voucher checker are stored — contains no keystore/password)
 #
-# Keamanan: script ini TIDAK membaca seed phrase / private key dan TIDAK menulis
-# password ke mana pun. FLOP_PW hanya dibaca dari environment oleh CLI resmi.
-# Keystore tidak pernah di-copy atau di-upload — CLI membacanya langsung dari path
-# yang kamu isi di FLOP_KEYSTORE.
+# Security: this script does NOT read seed phrases / private keys and does NOT write
+# the password anywhere. FLOP_PW is only read from the environment by the official CLI.
+# The keystore is never copied or uploaded — the CLI reads it directly from the path
+# you set in FLOP_KEYSTORE.
 
 set -u
 VOUCHER_ASSET="0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee"
 CACHE_DIR="${FLOP_CACHE_DIR:-$HOME/.cache/flop-session}"
 
 MODEL="${FLOP_MODEL:-qwen/qwen3-14b}"
-PROMPT="${FLOP_PROMPT:-Jelaskan dalam dua kalimat: apa itu fotosintesis?}"
+PROMPT="${FLOP_PROMPT:-Explain in two sentences: what is photosynthesis?}"
 MAX_FLOP="${FLOP_MAX_FLOP:-3.5}"
 FEE_MAX="${FLOP_FEE_MAX:-1}"
 PICKER_URL="https://live.138-201-203-184.sslip.io/pick?model=${MODEL}&flop=${MAX_FLOP}"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-# JSON kecil via python3 (sudah bawaan macOS & kebanyakan Linux — tanpa jq).
+# Small JSON via python3 (built into macOS & most Linux — no jq needed).
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)" 2>/dev/null; }
 
-# --- prasyarat ---
-command -v node >/dev/null 2>&1 || die "node tidak ditemukan (butuh Node.js 22+)."
-command -v npm >/dev/null 2>&1 || die "npm tidak ditemukan (ikut ter-install bersama Node.js)."
-command -v curl >/dev/null 2>&1 || die "curl tidak ditemukan."
-command -v python3 >/dev/null 2>&1 || die "python3 tidak ditemukan."
-[ -n "${FLOP_AGENT:-}" ] || die "isi FLOP_AGENT (alamat SS58 wallet FLOP testnet kamu)."
-[ -n "${FLOP_KEYSTORE:-}" ] || die "isi FLOP_KEYSTORE (path file keystore JSON kamu)."
-[ -f "$FLOP_KEYSTORE" ] || die "keystore tidak ditemukan: $FLOP_KEYSTORE"
-[ -n "${FLOP_PW:-}" ] || die "isi FLOP_PW (password keystore, lewat environment saja)."
+# --- prerequisites ---
+command -v node >/dev/null 2>&1 || die "node not found (needs Node.js 22+)."
+command -v npm >/dev/null 2>&1 || die "npm not found (it installs together with Node.js)."
+command -v curl >/dev/null 2>&1 || die "curl not found."
+command -v python3 >/dev/null 2>&1 || die "python3 not found."
+[ -n "${FLOP_AGENT:-}" ] || die "set FLOP_AGENT (your FLOP testnet wallet SS58 address)."
+[ -n "${FLOP_KEYSTORE:-}" ] || die "set FLOP_KEYSTORE (path to your keystore JSON file)."
+[ -f "$FLOP_KEYSTORE" ] || die "keystore not found: $FLOP_KEYSTORE"
+[ -n "${FLOP_PW:-}" ] || die "set FLOP_PW (keystore password, via environment only)."
 
-# --- FLOP CLI: install otomatis kalau belum ada ---
+# --- FLOP CLI: auto-install if missing ---
 if ! command -v flop >/dev/null 2>&1; then
-  echo "== FLOP CLI belum ada — install otomatis (npm install -g @flop-labs/cli) =="
-  npm install -g @flop-labs/cli || die "gagal install FLOP CLI. Coba manual: npm install -g @flop-labs/cli (mungkin butuh sudo di sistem kamu)."
+  echo "== FLOP CLI not found — auto-installing (npm install -g @flop-labs/cli) =="
+  npm install -g @flop-labs/cli || die "failed to install FLOP CLI. Try manually: npm install -g @flop-labs/cli (may need sudo on your system)."
 fi
 echo "FLOP CLI: $(flop --version 2>/dev/null || echo '?')"
 
-# --- checker voucher on-chain: disiapkan sekali di cache dir ---
+# --- on-chain voucher checker: prepared once in the cache dir ---
 mkdir -p "$CACHE_DIR"
 VOUCHER_CHECK="$CACHE_DIR/voucher-check.mjs"
 cat > "$VOUCHER_CHECK" <<'EOF'
-// Dibuat otomatis oleh flop-session.sh — cek saldo Agent Voucher satu alamat (on-chain).
+// Auto-generated by flop-session.sh — check one address Agent Voucher balance (on-chain).
 // Usage: NODE_PATH=<cache>/node_modules node voucher-check.mjs <agent-ss58>
 import { ApiPromise, WsProvider } from '@polkadot/api';
 const account = process.argv[2];
@@ -105,9 +105,9 @@ await api.disconnect();
 process.exit(0);
 EOF
 if [ ! -d "$CACHE_DIR/node_modules/@polkadot/api" ]; then
-  echo "== Siapkan checker voucher (install @polkadot/api sekali ke $CACHE_DIR) =="
+  echo "== Preparing voucher checker (installing @polkadot/api once into $CACHE_DIR) =="
   npm install --prefix "$CACHE_DIR" --no-audit --no-fund @polkadot/api >/dev/null 2>&1 \
-    || die "gagal install @polkadot/api untuk cek voucher. Cek koneksi lalu jalankan lagi."
+    || die "failed to install @polkadot/api for voucher checks. Check your connection and run again."
 fi
 
 check_voucher() {
@@ -120,46 +120,46 @@ check_balance() {
     | json_get "['free']" | python3 -c "import sys; print(int(sys.stdin.read().strip()) / 1e18)"
 }
 
-# --- cek saldo bebas ---
-echo "== Cek saldo =="
+# --- check free balance ---
+echo "== Checking balance =="
 FREE_FLOP="$(check_balance)"
-[ -n "$FREE_FLOP" ] || die "gagal cek saldo. Cek alamat FLOP_AGENT dan koneksi RPC."
-echo "Saldo bebas: $FREE_FLOP FLOP"
+[ -n "$FREE_FLOP" ] || die "failed to check balance. Check the FLOP_AGENT address and RPC connection."
+echo "Free balance: $FREE_FLOP FLOP"
 NEED="$(python3 -c "print(float('$MAX_FLOP') + 2.1)")"
 ENOUGH="$(python3 -c "print(1 if float('$FREE_FLOP') >= float('$NEED') else 0)")"
-[ "$ENOUGH" = "1" ] || die "saldo bebas $FREE_FLOP FLOP kurang — butuh >= $NEED FLOP (max-flop $MAX_FLOP + cadangan 2,1). Klaim refill dulu."
+[ "$ENOUGH" = "1" ] || die "free balance $FREE_FLOP FLOP is not enough — need >= $NEED FLOP (max-flop $MAX_FLOP + 2.1 reserve). Claim a refill first."
 
-# --- voucher sebelum sesi ---
-echo "== Voucher sebelum sesi =="
+# --- vouchers before session ---
+echo "== Vouchers before session =="
 VOUCHER_BEFORE="$(check_voucher)"
-echo "Voucher: ${VOUCHER_BEFORE:-?(gagal cek — lanjut, tapi verifikasi manual di FLOPScan)}"
+echo "Voucher: ${VOUCHER_BEFORE:-?(check failed — continuing, but verify manually on FLOPScan)}"
 
-# --- pilih miner: picker, kecuali di-override manual ---
+# --- pick miner: picker, unless manually overridden ---
 if [ -n "${FLOP_MINER:-}" ] && [ -n "${FLOP_ENDPOINT:-}" ]; then
   MINER="$FLOP_MINER"
   ENDPOINT="$FLOP_ENDPOINT"
-  echo "== Miner manual: $MINER ($ENDPOINT) — picker dilewati =="
+  echo "== Manual miner: $MINER ($ENDPOINT) — picker skipped =="
 else
-  echo "== Tanya picker: $PICKER_URL =="
-  PICK="$(curl -s --max-time 20 "$PICKER_URL")" || die "picker tidak bisa dihubungi."
+  echo "== Asking picker: $PICKER_URL =="
+  PICK="$(curl -s --max-time 20 "$PICKER_URL")" || die "picker unreachable."
   PICK_ERR="$(echo "$PICK" | json_get "['error']")"
-  [ -n "$PICK_ERR" ] && [ "$PICK_ERR" != "None" ] && die "picker error ($PICK_ERR) — jaringan/miner padat. Coba lagi beberapa menit lagi, jangan paksakan sesi."
+  [ -n "$PICK_ERR" ] && [ "$PICK_ERR" != "None" ] && die "picker error ($PICK_ERR) — network/miners crowded. Try again in a few minutes, do not force a session."
   FEE_NOW="$(echo "$PICK" | json_get "['network_open_fee_flop_now']")"
-  [ -n "$FEE_NOW" ] || die "picker tidak mengembalikan fee. Respons: $PICK"
-  echo "Fee buka channel saat ini: $FEE_NOW FLOP (batas: $FEE_MAX)"
+  [ -n "$FEE_NOW" ] || die "picker did not return a fee. Response: $PICK"
+  echo "Current channel-open fee: $FEE_NOW FLOP (limit: $FEE_MAX)"
   FEE_OK="$(python3 -c "print(1 if float('$FEE_NOW') <= float('$FEE_MAX') else 0)")"
-  [ "$FEE_OK" = "1" ] || die "fee $FEE_NOW FLOP di atas batas $FEE_MAX — sesi DIBATALKAN. Tunggu fee turun, lalu jalankan lagi."
+  [ "$FEE_OK" = "1" ] || die "fee $FEE_NOW FLOP is above the $FEE_MAX limit — session CANCELLED. Wait for the fee to drop, then run again."
   MINER="$(echo "$PICK" | json_get "['miner']")"
   ENDPOINT="$(echo "$PICK" | json_get "['endpoint']")"
   PICK_MAX="$(echo "$PICK" | json_get "['max_flop']")"
-  [ -n "$MINER" ] && [ -n "$ENDPOINT" ] || die "picker tidak mengembalikan miner. Respons: $PICK"
+  [ -n "$MINER" ] && [ -n "$ENDPOINT" ] || die "picker did not return a miner. Response: $PICK"
   [ -n "$PICK_MAX" ] && [ "$PICK_MAX" != "None" ] && MAX_FLOP="$PICK_MAX"
-  echo "Miner dari picker: $MINER"
+  echo "Miner from picker: $MINER"
   echo "Endpoint: $ENDPOINT | max-flop: $MAX_FLOP"
 fi
 
-# --- jalankan satu sesi ---
-echo "== Jalankan sesi (--via force, max-flop $MAX_FLOP) =="
+# --- run one session ---
+echo "== Running session (--via force, max-flop $MAX_FLOP) =="
 echo "Prompt: $PROMPT"
 flop --network testnet --rpc-timeout 60000 \
   --keystore "$FLOP_KEYSTORE" --password-env FLOP_PW \
@@ -171,26 +171,26 @@ flop --network testnet --rpc-timeout 60000 \
   --endpoint "$ENDPOINT" \
   --via force
 SESSION_EXIT=$?
-echo "Exit code sesi: $SESSION_EXIT"
+echo "Session exit code: $SESSION_EXIT"
 if [ "$SESSION_EXIT" -ne 0 ]; then
-  echo "Sesi gagal / tidak settle. JANGAN langsung jalankan ulang — escrow mungkin masih"
-  echo "terkunci di channel. Cek channel di FLOPScan, lalu pulihkan escrow-nya"
-  echo "(lihat tutorial-jalankan-sesi-voucher.md di repo ini) setelah ambang"
-  echo "timeout-nya lewat."
+  echo "Session failed / did not settle. Do NOT re-run immediately — escrow may still be"
+  echo "locked in the channel. Check the channel on FLOPScan, then recover the escrow"
+  echo "(see tutorial-jalankan-sesi-voucher.md in this repo) after the timeout"
+  echo "threshold has passed."
   exit "$SESSION_EXIT"
 fi
 
-# --- verifikasi on-chain (jangan percaya log CLI saja) ---
-echo "== Tunggu 60 detik, lalu verifikasi on-chain =="
+# --- on-chain verification (do not trust CLI logs alone) ---
+echo "== Waiting 60 seconds, then verifying on-chain =="
 sleep 60
-echo "== Voucher sesudah sesi =="
+echo "== Vouchers after session =="
 VOUCHER_AFTER="$(check_voucher)"
-echo "Voucher: ${VOUCHER_AFTER:-?(gagal cek — verifikasi manual di FLOPScan)}"
-echo "== Saldo sesudah sesi =="
+echo "Voucher: ${VOUCHER_AFTER:-?(check failed — verify manually on FLOPScan)}"
+echo "== Balance after session =="
 AFTER_BAL="$(check_balance)"
-echo "Saldo bebas: ${AFTER_BAL:-?(gagal cek)} FLOP"
+echo "Free balance: ${AFTER_BAL:-?(check failed)} FLOP"
 echo
-echo "Selesai. Bandingkan voucher sebelum ($VOUCHER_BEFORE) vs sesudah ($VOUCHER_AFTER):"
-echo "- Kalau voucher naik ~$MAX_FLOP: sesi berhasil, voucher sudah masuk."
-echo "- Kalau voucher TIDAK naik: jangan jalankan sesi lagi ke miner yang sama."
-echo "  Catat minernya, tunggu channel kedaluwarsa, lalu pulihkan escrow-nya."
+echo "Done. Compare vouchers before ($VOUCHER_BEFORE) vs after ($VOUCHER_AFTER):"
+echo "- If vouchers rose ~$MAX_FLOP: session succeeded, vouchers received."
+echo "- If vouchers did NOT rise: do not run another session to the same miner."
+echo "  Note the miner, wait for the channel to expire, then recover the escrow."
