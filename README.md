@@ -33,7 +33,7 @@ The scripts in `scripts/` use `@polkadot/api` from this repo's `node_modules` (i
 
 ## Running a session (main way) — ONE FILE
 
-One file, one link: [`flop-session.sh`](https://github.com/qlueID/flop-testnet-toolkit/blob/main/flop-session.sh) — download and run it, no need to clone this repo. The script checks your balance, asks the miner picker, **stops by itself if the channel-open fee is above 1 FLOP**, runs one session, then verifies vouchers on-chain. Step-by-step guide: `tutorial-jalankan-sesi-voucher.md`.
+One file, one link: [`flop-session.sh`](https://github.com/qlueID/flop-testnet-toolkit/blob/main/flop-session.sh) — download and run it, no need to clone this repo. The script checks your balance, asks the miner picker, **stops by itself if the channel-open fee is above 1 FLOP**, runs one session, then verifies vouchers on-chain. Step-by-step guide: `tutorial-run-voucher-session.md`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/qlueID/flop-testnet-toolkit/main/flop-session.sh

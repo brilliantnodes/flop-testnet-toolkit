@@ -1,6 +1,6 @@
 # Tutorial: How to Run a FLOP Testnet Inference Session (Earn Vouchers)
 
-[English](tutorial-jalankan-sesi-voucher.md) | [Bahasa Indonesia](tutorial-jalankan-sesi-voucher.id.md)
+[English](tutorial-run-voucher-session.md) | [Bahasa Indonesia](tutorial-run-voucher-session.id.md)
 
 This tutorial explains how to run a paid inference session on the FLOP Network testnet so FLOP claimed from the faucet turns into **Agent Vouchers** for the airdrop. This method has been used repeatedly to collect dozens of vouchers.
 
@@ -17,7 +17,7 @@ This tutorial explains how to run a paid inference session on the FLOP Network t
 ## What you need
 
 1. A FLOP Testnet wallet — create it in the Polkadot.js extension. Save the keystore JSON file. **Never share your seed phrase with anyone.**
-2. Testnet FLOP balance from the faucet (refill = 2x settled spend since the last claim, minimum 10 FLOP — see `tutorial-klaim-faucet-flop.md`).
+2. Testnet FLOP balance from the faucet (refill = 2x settled spend since the last claim, minimum 10 FLOP — see `tutorial-claim-flop-faucet.md`).
 3. Node.js **v22+** and the official FLOP CLI:
    ```
    npm install -g @flop-labs/cli

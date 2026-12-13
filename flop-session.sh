@@ -175,7 +175,7 @@ echo "Session exit code: $SESSION_EXIT"
 if [ "$SESSION_EXIT" -ne 0 ]; then
   echo "Session failed / did not settle. Do NOT re-run immediately — escrow may still be"
   echo "locked in the channel. Check the channel on FLOPScan, then recover the escrow"
-  echo "(see tutorial-jalankan-sesi-voucher.md in this repo) after the timeout"
+  echo "(see tutorial-run-voucher-session.md in this repo) after the timeout"
   echo "threshold has passed."
   exit "$SESSION_EXIT"
 fi

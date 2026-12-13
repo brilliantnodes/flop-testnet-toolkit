@@ -33,7 +33,7 @@ Script di `scripts/` memakai `@polkadot/api` dari `node_modules` repo ini (di-in
 
 ## Menjalankan session (cara utama) — SATU FILE
 
-Satu file, satu link: [`flop-session.sh`](https://github.com/qlueID/flop-testnet-toolkit/blob/main/flop-session.sh) — download lalu jalankan, tidak perlu clone repo ini. Script ini cek saldo, tanya miner picker, **berhenti sendiri kalau fee buka channel di atas 1 FLOP**, jalankan satu sesi, lalu verifikasi voucher on-chain. Panduan langkah demi langkah: `tutorial-jalankan-sesi-voucher.md`.
+Satu file, satu link: [`flop-session.sh`](https://github.com/qlueID/flop-testnet-toolkit/blob/main/flop-session.sh) — download lalu jalankan, tidak perlu clone repo ini. Script ini cek saldo, tanya miner picker, **berhenti sendiri kalau fee buka channel di atas 1 FLOP**, jalankan satu sesi, lalu verifikasi voucher on-chain. Panduan langkah demi langkah: `tutorial-run-voucher-session.md`.
 
 ```bash
 curl -O https://raw.githubusercontent.com/qlueID/flop-testnet-toolkit/main/flop-session.sh

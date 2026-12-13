@@ -1,6 +1,6 @@
 # Tutorial: Cara Klaim Faucet FLOP Testnet (Refill 2x Spend)
 
-[English](tutorial-klaim-faucet-flop.md) | [Bahasa Indonesia](tutorial-klaim-faucet-flop.id.md)
+[English](tutorial-claim-flop-faucet.md) | [Bahasa Indonesia](tutorial-claim-flop-faucet.id.md)
 
 Tutorial ini menjelaskan cara klaim faucet FLOP Testnet lewat Terminal, dengan script loop retry otomatis.
 

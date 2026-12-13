@@ -113,7 +113,7 @@ if [ "$SESSION_EXIT" -ne 0 ]; then
   echo "Session failed / did not settle. Do NOT re-run immediately — escrow may still be"
   echo "locked in the channel. Check the channel on FLOPScan, then recover with the recovery script"
   echo "di repo ini (flop-expire-force-open.mjs / flop-timeout-recover.mjs) setelah"
-  echo "timeout threshold has passed. See tutorial-jalankan-sesi-voucher.md."
+  echo "timeout threshold has passed. See tutorial-run-voucher-session.md."
   exit "$SESSION_EXIT"
 fi
 
