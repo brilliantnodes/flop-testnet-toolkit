@@ -30,6 +30,8 @@
 #   FLOP_MAX_FLOP   default: 3.5 (follow the picker max_flop; do not go below
 #                   the miner minimum escrow — m16 rejects below 3.5 FLOP with HTTP 402)
 #   FLOP_FEE_MAX    default: 1 (channel-open fee limit, in FLOP)
+#   FLOP_PICKER     default: https://live.138-201-203-184.sslip.io/pick
+#                   miner picker to ask; the script adds ?model=...&flop=...
 #   FLOP_MINER / FLOP_ENDPOINT
 #                   if set, the picker is skipped and this miner is used directly.
 #                   Only set this to a miner you already know from issue #1884
@@ -50,7 +52,7 @@ MODEL="${FLOP_MODEL:-qwen/qwen3-14b}"
 PROMPT="${FLOP_PROMPT:-Explain in two sentences: what is photosynthesis?}"
 MAX_FLOP="${FLOP_MAX_FLOP:-3.5}"
 FEE_MAX="${FLOP_FEE_MAX:-1}"
-PICKER_URL="https://live.138-201-203-184.sslip.io/pick?model=${MODEL}&flop=${MAX_FLOP}"
+PICKER_URL="${FLOP_PICKER:-https://live.138-201-203-184.sslip.io/pick}?model=${MODEL}&flop=${MAX_FLOP}"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -145,6 +147,8 @@ else
   PICK_ERR="$(echo "$PICK" | json_get "['error']")"
   [ -n "$PICK_ERR" ] && [ "$PICK_ERR" != "None" ] && die "picker error ($PICK_ERR) — network/miners crowded. Try again in a few minutes, do not force a session."
   FEE_NOW="$(echo "$PICK" | json_get "['network_open_fee_flop_now']")"
+  # some pickers name the field open_fee_flop_now
+  [ -n "$FEE_NOW" ] || FEE_NOW="$(echo "$PICK" | json_get "['open_fee_flop_now']")"
   [ -n "$FEE_NOW" ] || die "picker did not return a fee. Response: $PICK"
   echo "Current channel-open fee: $FEE_NOW FLOP (limit: $FEE_MAX)"
   FEE_OK="$(python3 -c "print(1 if float('$FEE_NOW') <= float('$FEE_MAX') else 0)")"
