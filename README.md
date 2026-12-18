@@ -76,6 +76,7 @@ Important notes:
 - m16's on-chain minimum (force-open) is only ~0.05 FLOP, but the **miner endpoint enforces 3.5 FLOP**. A 1 FLOP session to m16 is rejected with HTTP 402 `min_escrow`. Use **3.5 FLOP**.
 - pikachumania never acked in two attempts (channel stuck `pendingAck`). m16 acks reliably — but its endpoint sometimes replies 503 `busy` when the network is crowded; retry a few minutes later.
 - There is no official miner list (by design). Miner endpoints are published in GitHub issue `flop-labs/network` #1884. Miners can also be found via `https://live.138-201-203-184.sslip.io/pick?model=<slug>&flop=3.5`.
+- `flop-session.sh` asks that picker by default. To ask another one, set `FLOP_PICKER` to its base URL, for example `export FLOP_PICKER=https://dash.mn.brilliantnodes.com/api/pick` (Brilliant Nodes H100s, Qwen3-14B, minimum escrow 1.25 FLOP; run by that miner operator).
 
 ### How many times per day?
 
